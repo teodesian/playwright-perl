@@ -1,6 +1,6 @@
 Revision history for Playwright
 
-1.650 2026-12-12 TEODESIAN
+1.660 2026-12-12 TEODESIAN
     - Fix issue where local browser contexts were created unnecessarily (and possibly failing fatally) when using remote CDP browsers.  Patch by Zuch Huang.
     - Bump for new PW version
 
