@@ -159,7 +159,8 @@ app.post('/session', async (req, res) => {
                 browser = await browsers[type].connectOverCDP(cdp_uri);
             } else {
                 const browserServer = await browsers[type].launchServer(...args);
-                browser = await browsers[type].connect({ wsEndpoint: browserServer.wsEndpoint() });
+                const wsEndpoint = browserServer.wsEndpoint();
+                browser = await browsers[type].connect({ wsEndpoint });
                 browser.server = browserServer;
             }
             objects[browser._guid] = browser;
