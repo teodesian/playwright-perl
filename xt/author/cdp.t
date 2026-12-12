@@ -11,6 +11,7 @@ use File::Which;
 use JSON::MaybeXS qw(decode_json);
 use LWP::UserAgent;
 use Net::EmptyPort;
+use Time::HiRes ();
 
 # Fall back to the chromium that playwright downloaded.  Ask before the browser cache is hidden below.
 my $chromium = $ENV{PLAYWRIGHT_TEST_CHROMIUM}
@@ -27,21 +28,32 @@ my $port = Net::EmptyPort::empty_port();
 my $owner = $$;
 # --no-sandbox is what playwright itself passes unless chromiumSandbox is true.  Without it, chromium aborts
 # with "No usable sandbox" on hosts that restrict unprivileged user namespaces.  It loads only the page below.
+# Chromium and every renderer it starts write their logging to its stderr, so it goes to a file and not to TAP.
+my (undef, $browser_log) = File::Temp::tempfile(UNLINK => 1);
 my $browser_pid = fork // die "Could not fork: $!";
 if (!$browser_pid) {
+    setpgrp(0, 0);
+    open(STDOUT, '>', $browser_log) or die "Could not write $browser_log: $!";
+    open(STDERR, '>&', \*STDOUT) or die "Could not redirect STDERR: $!";
     exec($chromium, '--no-sandbox',
         "--remote-debugging-port=$port", '--remote-debugging-address=127.0.0.1',
         "--user-data-dir=$profile", '--headless', '--no-first-run', 'data:text/html,<title>Preexisting</title>')
         or die "Could not start Chromium: $!";
 }
+# Chromium's helper processes outlive the main one briefly, and File::Temp cannot remove a profile they still write to.
+# File::Temp was loaded first, so its own END block runs after this one.
 END {
     if ($browser_pid && $$ == $owner) {
-        kill 'TERM', $browser_pid;
+        kill 'TERM', -$browser_pid;
         waitpid $browser_pid, 0;
+        for (1 .. 100) {
+            last unless kill 0, -$browser_pid;
+            Time::HiRes::sleep(0.1);
+        }
     }
 }
 
-Net::EmptyPort::wait_port($port, 10) or die 'Chromium CDP did not start';
+Net::EmptyPort::wait_port($port, 10) or die "Chromium CDP did not start.  Its output:\n" . browser_log();
 my $http = "http://127.0.0.1:$port";
 my $ua = LWP::UserAgent->new(timeout => 5);
 my $discovery = $ua->get("$http/json/version");
@@ -96,6 +108,12 @@ subtest 'CDP WebSocket without the devtools path' => sub {
 };
 
 done_testing();
+
+sub browser_log {
+    open(my $fh, '<', $browser_log) or return "(could not read $browser_log: $!)";
+    local $/;
+    return <$fh>;
+}
 
 # Only the node API of playwright knows where it put its browsers.
 sub playwright_chromium {
