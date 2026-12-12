@@ -203,24 +203,27 @@ Don't worry though, you can access the parent attribute on most Playwright::* ob
     my $page = $element->{parent};
 
 
-=head2 Chrome Specific features
+=head2 Connect to a running Chrome browser
 
-You can pass the parameter 'cdp_uri' to the constructor to connect to a running browser with a ChromeDevTools server running.
-Example:
+Set C<cdp_uri> on the Playwright handle and call C<launch(type =E<gt> 'chrome')> to attach to a browser the caller already runs. Node.js and the Playwright package are required on the machine running the Perl bridge. An attached session does not need a local Chromium download.
 
-    ws://wegotussomebrowsers.test:666?user=fred&token=Y4BBAD4B3AD00
+Use a local CDP discovery URL such as C<http://127.0.0.1:9222> or the complete browser-level WebSocket URL from your provider, including its path and query string. For an example of obtaining a hosted endpoint, see L<Cloudbrowser's virtual browser setup|https://cloudbrowser.tv/virtual-browser#virtual-browser-automation>.
 
-This appears to be what the large scale playwright-as-a-service shops are using to expose browsers to their customers.
+    use Playwright;
 
-For the curious as to how this actually works:
+    my $endpoint = $ENV{BROWSER_CDP_URL} or die "Set BROWSER_CDP_URL";
+    my $handle = Playwright->new( cdp_uri => $endpoint );
+    my $browser = $handle->launch( type => 'chrome' );
+    my $page = $browser->newPage();
+    $page->setContent('<title>Remote fixture</title>');
+    print $page->title(), "\n";
+    $page->close();
+    $browser->close();
+    $handle->quit();
 
-Similar to the playwright_server binary this module ships, they use some kind of web service to wrap browser.newBrowserCDPSession().
-Alternatively, they wrap running `chromium-browser --remote-debugging-port=7779311` instead of touching pw, because complexity demon BAD.
-See the CDP: block in example.pl with this distribution (read: in the TLD of its repo) for how to do precisely that.
+C<browser-E<gt>close()> disconnects the attached client. The caller or hosting service still manages the Chrome process. C<server()> methods are available only for a browser started by this bridge.
 
-It's nothing all that complicated, other than the hulking swarm of services which integrate that into a userland that can charge your credit card!
-Oh, and monitoring/balancing/scaling it all so that it doesn't fall over because you crammed 10 billion clients onto one box.
-Gotta stay right on the edge of utilization madness, that's the sweet spot as far as margin is concerned.
+Treat an authenticated CDP URL as a secret. The bridge receives C<cdp_uri> as a process argument, so use a trusted runner and avoid collecting its command line or enabling debug output when using real credentials.
 
 =head2 Firefox Specific concerns
 

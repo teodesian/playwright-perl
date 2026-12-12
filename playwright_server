@@ -154,15 +154,14 @@ app.post('/session', async (req, res) => {
     var result;
     if ( type && browsers[type] ) {
         try {
-            var browserServer = await browsers[type].launchServer(...args);
-            var wsEndpoint = browserServer.wsEndpoint();
-            var browser;
-            if (cdp_uri == '') {
-                browser = await browsers[type].connect({ wsEndpoint });
+            let browser;
+            if (cdp_uri) {
+                browser = await browsers[type].connectOverCDP(cdp_uri);
             } else {
-                browser = await browsers[type].connectOverCDP( cdp_uri );
+                const browserServer = await browsers[type].launchServer(...args);
+                browser = await browsers[type].connect({ wsEndpoint: browserServer.wsEndpoint() });
+                browser.server = browserServer;
             }
-            browser.server = browserServer;
             objects[browser._guid] = browser;
             result = { error : false, message : browser };
         } catch (e) {
@@ -183,8 +182,13 @@ app.post('/server', async (req, res) => {
         console.log(object,command);
     }
     if (objects[object]) {
-        var msg = objects[object].server[command](...args);
-        result = { error : false, message : msg };
+        const browserServer = objects[object].server;
+        if (browserServer) {
+            var msg = browserServer[command](...args);
+            result = { error : false, message : msg };
+        } else {
+            result = { error : true, message : "This browser has no locally launched BrowserServer" };
+        }
     }
     res.json(result);
 });
