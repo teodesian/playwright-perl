@@ -205,9 +205,13 @@ Don't worry though, you can access the parent attribute on most Playwright::* ob
 
 =head2 Connect to a running Chrome browser
 
-Set C<cdp_uri> on the Playwright handle and call C<launch(type =E<gt> 'chrome')> to attach to a browser the caller already runs. Node.js and the Playwright package are required on the machine running the Perl bridge. An attached session does not need a local Chromium download.
+Set C<cdp_uri> on the Playwright handle and call C<launch(type =E<gt> 'chrome')> to attach to a browser the caller already runs.
+Node.js and the Playwright package are required on the machine running the Perl bridge.
+An attached session does not need a local Chromium download.
 
-Use a local CDP discovery URL such as C<http://127.0.0.1:9222> or the complete browser-level WebSocket URL from your provider, including its path and query string. For an example of obtaining a hosted endpoint, see L<Cloudbrowser's virtual browser setup|https://cloudbrowser.tv/virtual-browser#virtual-browser-automation>.
+Use a CDP discovery URL such as C<http://127.0.0.1:9222> or the complete browser-level WebSocket URL from your provider,
+including its path and query string.
+Both HTTP(S) and WS(S) URIs are supported.
 
     use Playwright;
 
@@ -221,9 +225,13 @@ Use a local CDP discovery URL such as C<http://127.0.0.1:9222> or the complete b
     $browser->close();
     $handle->quit();
 
-C<browser-E<gt>close()> disconnects the attached client. The caller or hosting service still manages the Chrome process. C<server()> methods are available only for a browser started by this bridge.
+C<browser-E<gt>close()> disconnects the attached client.
+The caller or hosting service still manages the Chrome process, so teardown is omitted in those cases.
+Be aware that C<server()> methods may be of limited availability depending on the CDP provider.
 
-Treat an authenticated CDP URL as a secret. The bridge receives C<cdp_uri> as a process argument, so use a trusted runner and avoid collecting its command line or enabling debug output when using real credentials.
+Treat an authenticated CDP URL as a secret.
+The bridge receives C<cdp_uri> as a process argument,
+so use a trusted runner and avoid collecting its command line or enabling debug output when using real credentials.
 
 =head2 Firefox Specific concerns
 

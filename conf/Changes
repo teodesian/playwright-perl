@@ -1,5 +1,9 @@
 Revision history for Playwright
 
+1.650 2026-12-12 TEODESIAN
+    - Fix issue where local browser contexts were created unnecessarily (and possibly failing fatally) when using remote CDP browsers.  Patch by Zuch Huang.
+    - Bump for new PW version
+
 1.641 2026-10-22 TEODESIAN
     - Fix #78 - setInputFiles() and other methods now accept { name, mimeType, buffer } file payloads.  Thanks to casimirloeber for the report and workaround.
     - Bump for new version of playwright
